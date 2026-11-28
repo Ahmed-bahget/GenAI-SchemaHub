@@ -1,17 +1,15 @@
+import os
 import requests
 import random
 import httpx
 from fastapi import HTTPException
 
 DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions"
-DEEPSEEK_API_KEY = "REDACTED"  # Replace this before deploying!
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 
-api_keys = [
-    'REDACTED',
-    'REDACTED',
-    'REDACTED'
-]
-cx = '7266ebe81ea1a4367'
+# Comma-separated list of Google Custom Search API keys (rotated on quota errors)
+api_keys = [k.strip() for k in os.environ.get("GOOGLE_API_KEYS", "").split(",") if k.strip()]
+cx = os.environ.get("GOOGLE_CSE_ID", "")
 
 
 async def generate_text(prompt: str, max_tokens: int = 200) -> str:
@@ -176,7 +174,7 @@ def search_image(image_name):
 #     'REDACTED',
 #     'REDACTED'
 # ]
-# cx = '7266ebe81ea1a4367'
+# cx = os.environ.get("GOOGLE_CSE_ID", "")
 
 
 # def get_google_custom_search_url(api_key, image_name):

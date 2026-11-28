@@ -19,10 +19,11 @@ A powerful FastAPI-based backend that dynamically generates structured text usin
 1. **Clone the repository:**
 
 ```bash
-git clone https://github.com/your-username/ai-schema-generator.git
-cd ai-schema-generator
+git clone https://github.com/Ahmed-bahget/GenAI-SchemaHub.git
+cd GenAI-SchemaHub
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload
+cp .env.example .env   # add your own keys
+uvicorn app:app --reload
 Open docs in your browser: http://localhost:8000/docs
