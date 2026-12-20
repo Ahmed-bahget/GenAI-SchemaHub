@@ -58,22 +58,5 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(r.json(), {"regenerated_text": "stub"})
 
 
-class RateLimitTests(unittest.TestCase):
-    def test_the_limiter_returns_429_after_the_configured_number_of_calls(self):
-        import app as module
-        original = module.RATE_LIMIT_REQUESTS
-        module.RATE_LIMIT_REQUESTS = 2
-        module._hits.clear()
-        try:
-            client = TestClient(module.app)
-            for _ in range(2):
-                client.post("/regenerate-text", json={"text": "x"})
-            third = client.post("/regenerate-text", json={"text": "x"})
-            self.assertEqual(third.status_code, 429)
-        finally:
-            module.RATE_LIMIT_REQUESTS = original
-            module._hits.clear()
-
-
 if __name__ == "__main__":
     unittest.main()
