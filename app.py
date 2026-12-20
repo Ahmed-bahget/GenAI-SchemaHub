@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import RedirectResponse
@@ -27,12 +28,16 @@ class TextRequest(BaseModel):
     text: str
 
 # Add CORS middleware
+# Comma-separated list of the frontends allowed to call this API.
+# A wildcard cannot be combined with allow_credentials, and this endpoint spends
+# money on every call, so the origins are explicit and configurable.
+_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allow all methods
-    allow_headers=["*"],  # Allow all headers
+    allow_origins=_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # Define a root path to verify the server is running
@@ -83,6 +88,5 @@ def regenerate_text(request: TextRequest):
 # Run the FastAPI app
 if __name__ == "__main__":
     import uvicorn
-    import os
     uvicorn.run(app, host="localhost", port=int(os.environ.get("PORT", 8000)))
 

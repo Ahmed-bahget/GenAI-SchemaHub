@@ -12,7 +12,7 @@ api_keys = [k.strip() for k in os.environ.get("GOOGLE_API_KEYS", "").split(",") 
 cx = os.environ.get("GOOGLE_CSE_ID", "")
 
 
-async def generate_text(prompt: str, max_tokens: int = 200) -> str:
+def generate_text(prompt: str, max_tokens: int = 200) -> str:
     headers = {
         "Authorization": f"Bearer {DEEPSEEK_API_KEY}",
         "Content-Type": "application/json",
@@ -26,13 +26,18 @@ async def generate_text(prompt: str, max_tokens: int = 200) -> str:
     }
 
     try:
-        async with httpx.AsyncClient() as client:
-            response = await client.post(DEEPSEEK_API_URL, json=payload, headers=headers)
+        # Synchronous client: every caller in schemas/ is a plain function, so an
+        # async client here would return un-awaited coroutines and the endpoints
+        # would fail to serialise their response.
+        with httpx.Client(timeout=30) as client:
+            response = client.post(DEEPSEEK_API_URL, json=payload, headers=headers)
             response.raise_for_status()
             data = response.json()
             return data['choices'][0]['message']['content'].strip()
     except httpx.HTTPStatusError as e:
         raise HTTPException(status_code=e.response.status_code, detail="DeepSeek API error")
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=502, detail="Could not reach the language model")
 
 
 def get_google_custom_search_url(api_key, image_name):
