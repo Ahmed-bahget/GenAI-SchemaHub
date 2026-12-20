@@ -22,6 +22,10 @@ export ALLOWED_ORIGINS=http://localhost:3000
 uvicorn app:app --reload
 ```
 
+![Swagger UI of both endpoints](docs/swagger.png)
+
+*The API running locally with the language model stubbed: no API key needed to reach this page.*
+
 Endpoints: `POST /generate-schema` with `{user_text, TemplateId}`, and `POST /regenerate-text` with `{text}`. Swagger at `/docs`.
 
 ## Architecture in five lines
