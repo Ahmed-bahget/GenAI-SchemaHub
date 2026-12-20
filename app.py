@@ -1,5 +1,7 @@
 import os
+import time
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import RedirectResponse
 from pydantic import BaseModel
@@ -32,6 +34,33 @@ class TextRequest(BaseModel):
 # A wildcard cannot be combined with allow_credentials, and this endpoint spends
 # money on every call, so the origins are explicit and configurable.
 _origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+# Simple per-IP limiter. Every call to this service costs model tokens, so an
+# open endpoint is an open wallet. This keeps the state in process memory: it is
+# enough for one instance, and it deliberately adds no dependency. Behind more
+# than one replica, move it to the gateway.
+RATE_LIMIT_REQUESTS = int(os.environ.get("RATE_LIMIT_REQUESTS", "30"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "600"))
+_hits: dict[str, list[float]] = {}
+
+
+@app.middleware("http")
+async def rate_limit(request, call_next):
+    if request.url.path in ("/", "/docs", "/openapi.json"):
+        return await call_next(request)
+    now = time.time()
+    ip = request.client.host if request.client else "unknown"
+    window = [t for t in _hits.get(ip, []) if now - t < RATE_LIMIT_WINDOW_SECONDS]
+    if len(window) >= RATE_LIMIT_REQUESTS:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests, slow down."},
+            headers={"Retry-After": str(RATE_LIMIT_WINDOW_SECONDS)},
+        )
+    window.append(now)
+    _hits[ip] = window
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
